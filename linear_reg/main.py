@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt;
 import numpy as np
 import math
 
+
 choice = int(input("1 for Train, 2 for Prediction: "))
 if choice == 1:
 
@@ -75,6 +76,8 @@ if choice == 1:
     test_data[experience] = (
         (test_data[experience] - min_age) / (max_age - min_age)
     )
+    
+
 
 
     print("Training rows:", len(train_data))
@@ -90,67 +93,50 @@ if choice == 1:
         if col.startswith("Job Category_")
     ]
 
-    def loss(weights, b, points):
 
-        total_error = 0
-        n = len(points)
+    def loss_vector(weights, b, X, y):    
+        y_pred = np.dot(X, weights) + b
+        errors = y - y_pred
 
-        for i in range(n):
+        return np.mean(errors ** 2)
+    
+    def descent_vector(weights, b, X, y, L):
 
-            x = points.iloc[i][features].values.astype(float)
-            y = points.iloc[i][salary]
+        y_pred = np.dot(X, weights) + b
+        errors = y - y_pred
 
-            y_pred = np.dot(weights, x) + b
+        weights_des = -(2 / len(y)) * np.dot(X.T, errors)
+        b_des = -(2 / len(y)) * np.sum(errors)
 
-            total_error += (y - y_pred) ** 2
-
-        return total_error / n
-
-        
-    def descent(weights, b_now, points, L):
-
-        n = len(points)
-
-        weights_des = np.zeros(len(weights))
-        b_des = 0
-
-        for i in range(n):
-
-            x = points.iloc[i][features].values.astype(float)
-            y = points.iloc[i][salary]
-
-            error = y - (np.dot(weights, x) + b_now)
-
-            weights_des += -(2/n) * x * error
-            b_des += -(2/n) * error
-
-        weights = weights - weights_des * L
-        b = b_now - b_des * L
+        weights = weights - L * weights_des
+        b = b - L * b_des
 
         return weights, b
 
     def predict(x, weights, b):
         return np.dot(weights, x) + b
 
-    weights = np.zeros(len(features))
+    X = train_data[features].to_numpy(dtype=float)
+    y = train_data[salary].to_numpy(dtype=float)
+
+    weights = np.zeros(X.shape[1])
     b = 0
 
-    loop = 5000
     L = 0.01
-
-    print("Initial Loss:", loss(weights, b, train_data))
+    loop = 5000
 
     loss_history = []
 
-
     for i in range(loop):
 
-        weights, b = descent(weights, b, train_data, L)
-        current_loss = loss(weights, b, train_data)
+        weights, b = descent_vector(weights, b, X, y, L)
+
+        current_loss = loss_vector(weights, b, X, y)
         loss_history.append(current_loss)
 
         if i % 100 == 0:
             print("Iteration:", i, "Loss:", current_loss)
+    
 
 
     print("Weights:", weights)
